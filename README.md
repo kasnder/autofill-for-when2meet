@@ -1,32 +1,76 @@
 # Autofill for When2meet
 
-캘린더 iCal 주소로 when2meet 가용 시간을 자동으로 칠하는 크롬 익스텐션. OAuth 없음.
+Choose when you want to meet. The extension checks your calendars for conflicts and fills in the free 15-minute slots on your When2meet poll.
 
-## 사용
-1. iCal 주소 복사
-   - Google (Notion 캘린더·삼성 캘린더도 Google 계정 동기화라면 이것): 설정 → (캘린더) → 캘린더 통합 → "iCal 형식의 비공개 주소"
-   - Outlook: 설정 → 캘린더 → 공유 캘린더 → 캘린더 게시 → ICS 링크
-   - iCloud: 캘린더 공유 → 공개 캘린더 → 링크 복사 (webcal:// 그대로 붙여넣기)
-2. when2meet 이벤트 페이지에서 이름으로 로그인
-3. 익스텐션 아이콘 → 주소 붙여넣기 → "내 캘린더로 채우기"
+**The default is Monday to Friday, 9 am to 5 pm, in your browser’s local time zone.** You can change the days and hours before filling in a poll.
 
-일정이 있는 칸은 불가능, 없는 칸은 가능으로 **덮어씁니다**. "바쁨 표시 안 함"(투명) 일정과 기본 종일 일정은 무시합니다.
+## Install in Brave or Chrome
 
-요일 형식 이벤트: 앞으로 4주 동안 그 요일·시간에 **반복 일정**이 한 번이라도 있으면 불가능. 일회성 일정은 무시.
+1. [Download the extension ZIP](https://github.com/kasnder/autofill-for-when2meet/releases/latest/download/autofill-for-when2meet.zip). Extract it to a folder you can keep. On Windows, right-click the ZIP and choose **Extract All**.
+2. Open a new tab and enter `brave://extensions` in Brave or `chrome://extensions` in Chrome.
+3. Turn on **Developer mode** and click **Load unpacked**.
+4. Choose the extracted folder containing `manifest.json`. Keep that folder in place while you use the extension.
 
-## 개발
-- 로드: `chrome://extensions` → 개발자 모드 → "압축해제된 확장 프로그램을 로드합니다" → 이 폴더
-- 테스트: `TZ=Asia/Seoul node test.js`
+Already using this fork? Update the files in the same folder and click **Reload** on the extensions page.
 
-## 웹스토어 배포
-1. `zip -r ../autofill-for-when2meet.zip manifest.json popup.html popup.js calendar.js vendor icons`
-2. https://chrome.google.com/webstore/devconsole 개발자 등록($5, 1회) → 새 항목 → zip 업로드
-3. 스토어 등록정보: 설명, 스크린샷(1280x800) 1장 이상, 아이콘 `icons/128.png`
-4. 개인정보 보호: `PRIVACY.md`를 GitHub 등에 공개하고 URL 입력. 권한 사유:
-   - `activeTab`, `scripting`: 사용자가 버튼을 누른 when2meet 탭의 격자를 읽고 칠하기 위해
-   - `storage`: 사용자가 입력한 iCal 주소를 브라우저에 저장
-   - 선택적 호스트 권한 `https://*/*`: 사용자가 입력한 iCal 주소의 도메인만, 처음 사용할 때 요청해 피드를 내려받기 위해
-   - 원격 코드 없음 (ical.js는 `vendor/`에 포함)
-5. 공개 범위: 지인용이면 "미등록(Unlisted)" — 링크 있는 사람만 설치, 업데이트 자동
+## Find your calendar link
 
-업데이트 시 `manifest.json`의 `version`을 올리고 새 zip 업로드.
+An iCal link lets the extension read your calendar without a separate sign-in. **Keep the link private.** Anyone with it may be able to read your events.
+
+- **Google Calendar** — Open **Settings** on a computer. Under **Settings for my calendars**, select your calendar. Choose **Integrate calendar** and copy the **Secret address in iCal format**. [Google’s instructions](https://support.google.com/calendar/answer/37648)
+- **Outlook** — Under **Settings → Calendar → Shared calendars**, look for **Publish a calendar**. Use the **ICS** link. Check what the link will share before publishing.
+- **iCloud** — If your calendar is already public, copy its sharing link. Turning on **Public Calendar** makes the calendar accessible to anyone with the link.
+
+## Fill in a poll
+
+1. Open a When2meet poll, enter your name and sign in to the poll.
+2. Click the puzzle-piece icon in the browser toolbar and choose **Autofill for When2meet**.
+3. Paste your link into **Private iCal links**. For multiple calendars, paste one link per line.
+4. Select your **Working days**, **Start** and **End**. Check the time zone below the hours. With a 5 pm end time, the last slot you can offer starts at 4:45 pm.
+5. Click **Update When2meet**. The first time, allow access to each calendar site you chose.
+
+**Updating immediately replaces your answer**, including manual selections. It clears busy times and slots outside your schedule. Review the grid afterward and adjust individual times by hand. Run the extension again when your calendar changes.
+
+## Common questions
+
+**What happens when I travel?** Working hours follow your browser’s time zone. If the poll displays a different zone, the same slots may appear under different hours on the grid.
+
+**Which events block time?** In dated polls, any overlap with a busy event blocks the whole 15-minute slot. Cancelled events and events marked free are ignored. An all-day event blocks time if your calendar marks it busy.
+
+**What if the poll only lists weekdays?** The extension checks recurring events over the next four weeks. A conflict in any of those weeks blocks that slot. It skips one-off appointments for these polls.
+
+**Where is my information stored?** The extension saves your links and work schedule in this browser. It reads events from your calendar provider and calculates availability locally. When2meet receives your availability without event titles or descriptions. [Privacy details](PRIVACY.md)
+
+**What if saving fails?** Refresh the poll to see what When2meet saved, check your links and try again.
+
+<details>
+<summary>Developer notes and packaging</summary>
+
+Load the repository folder as an unpacked extension. Run the tests with Node.js in the time zone expected by the recurring-event examples.
+
+On Windows, use PowerShell.
+
+```powershell
+$env:TZ = 'Asia/Seoul'
+node test.js
+```
+
+On macOS or Linux, run the following command.
+
+```sh
+TZ=Asia/Seoul node test.js
+```
+
+The extension uses activeTab and scripting to read and update the current poll, storage for preferences, and optional HTTPS access for the calendar hosts you enter. The iCal parser is bundled in the vendor folder.
+
+To package a release, update the version in the manifest, commit the change and run the following command.
+
+```sh
+git archive --format=zip -o autofill-for-when2meet.zip HEAD manifest.json popup.html popup.js calendar.js vendor icons
+```
+
+For Chrome Web Store distribution, upload the ZIP through the [developer dashboard](https://chrome.google.com/webstore/devconsole) with screenshots, the 128-pixel icon, a privacy policy and permission explanations.
+
+</details>
+
+Based on the [original Autofill for When2meet extension](https://github.com/dohyun06/autofill-for-when2meet).
