@@ -15,9 +15,15 @@ Already using this fork? Update the files in the same folder and click **Reload*
 
 ## Find your calendar link
 
-An iCal link lets the extension read your calendar without a separate sign-in. **Keep the link private.** Anyone with it may be able to read your events.
+**Public and private iCal links both work.** For polls with specific dates, the extension only needs busy times. Event titles, locations and descriptions are optional.
 
-- **Google Calendar** — Open **Settings** on a computer. Under **Settings for my calendars**, select your calendar. Choose **Integrate calendar** and copy the **Secret address in iCal format**. [Google’s instructions](https://support.google.com/calendar/answer/37648)
+For **Google Calendar**, open **Settings** on a computer, select your calendar under **Settings for my calendars**, then choose **Integrate calendar**.
+
+- **Already sharing busy times publicly?** Copy the **Public address in iCal format**. The **See only free/busy (hide details)** setting hides event details, but anyone can see when you are busy. [Google’s public calendar guide](https://support.google.com/calendar/answer/37083)
+- **Keeping your calendar private?** Copy the **Secret address in iCal format**. Keep this link private because anyone with it may be able to read your events. [Google’s private link guide](https://support.google.com/calendar/answer/37648)
+
+For other calendar providers:
+
 - **Outlook** — Under **Settings → Calendar → Shared calendars**, look for **Publish a calendar**. Use the **ICS** link. Check what the link will share before publishing.
 - **iCloud** — If your calendar is already public, copy its sharing link. Turning on **Public Calendar** makes the calendar accessible to anyone with the link.
 
@@ -25,13 +31,15 @@ An iCal link lets the extension read your calendar without a separate sign-in. *
 
 1. Open a When2meet poll, enter your name and sign in to the poll.
 2. Click the puzzle-piece icon in the browser toolbar and choose **Autofill for When2meet**.
-3. Paste your link into **Private iCal links**. For multiple calendars, paste one link per line.
+3. Paste either type of link into the field labeled **Private iCal links**. For multiple calendars, paste one link per line.
 4. Select your **Working days**, **Start** and **End**. Check the time zone below the hours. With a 5 pm end time, the last slot you can offer starts at 4:45 pm.
 5. Click **Update When2meet**. The first time, allow access to each calendar site you chose.
 
 **Updating immediately replaces your answer**, including manual selections. It clears busy times and slots outside your schedule. Review the grid afterward and adjust individual times by hand. Run the extension again when your calendar changes.
 
 ## Common questions
+
+**Will a busy-only feed work?** Yes, if it lists busy times as calendar events (`VEVENT`), even with the details hidden. Feeds containing only free/busy intervals (`VFREEBUSY`) are unsupported and can leave busy slots marked available. Check a known conflict on the grid the first time you use a feed.
 
 **What happens when I travel?** Working hours follow your browser’s time zone. If the poll displays a different zone, the same slots may appear under different hours on the grid.
 
