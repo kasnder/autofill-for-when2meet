@@ -48,3 +48,12 @@ var dow = [at(13, '10:00'), at(13, '10:45'), at(13, '11:00'), at(13, '12:15'), a
 var dowFree = freeSlots([ics], dow, { weekdays: true, weeks: 4, now: new Date('2026-11-01T12:00:00+09:00') });
 assert.deepStrictEqual(dowFree, [at(13, '11:00'), at(14, '10:00')]);
 console.log('ok');
+
+const schedule = { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00' };
+const local = (day, hour, minute) => new Date(2027, 0, day, hour, minute).getTime() / 1000;
+const grid = [local(3, 10, 0), local(4, 8, 45), local(4, 9, 0), local(8, 16, 45), local(8, 17, 0), local(9, 12, 0)];
+assert.deepStrictEqual(freeSlots([], grid, { schedule }), [grid[2], grid[3]]);
+assert.deepStrictEqual(freeSlots([], grid, { schedule: { days: [6], start: '12:00', end: '12:10' } }), []);
+assert.deepStrictEqual(freeSlots([], [at(12, '10:00'), at(13, '09:00'), at(13, '17:00')], {
+  weekdays: true, schedule
+}), [at(13, '09:00')]);

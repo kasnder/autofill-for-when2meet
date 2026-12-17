@@ -1,24 +1,41 @@
 <!doctype html>
-<html lang="ko">
-<head>
+<html lang="en">
 <meta charset="utf-8">
+<title>When2meet availability</title>
 <style>
-  body { width: 320px; margin: 12px; font: 13px system-ui, sans-serif; }
-  label { display: block; margin-bottom: 4px; font-weight: 600; }
-  textarea { width: 100%; box-sizing: border-box; height: 72px; font: 11px ui-monospace, monospace; }
-  p.help { color: #555; margin: 4px 0 10px; }
-  button { width: 100%; padding: 8px; background: #339900; color: #fff; border: 0; border-radius: 4px; font-weight: 600; cursor: pointer; }
-  #status { margin-top: 8px; min-height: 1em; }
+  body { width: 340px; margin: 16px; font: 14px/1.4 system-ui, sans-serif; color: #172f25; }
+  label, legend { font-weight: 600; }
+  textarea, input, button { font: inherit; box-sizing: border-box; }
+  textarea, input[type=time] { display:block; width:100%; margin-top:5px; border:1px solid #abb8b1; border-radius:5px; padding:7px; }
+  textarea { font: 12px monospace; height:58px; resize:vertical; }
+  p { color:#506359; margin:6px 0 12px; font-size:12px; }
+  fieldset { border:0; margin:0 0 12px; padding:0; }
+  legend { padding:0; margin-bottom:6px; }
+  .row { display:flex; gap:5px; }
+  .row label { flex:1; }
+  #days label { text-align:center; font-size:12px; padding:6px 0; background:#f0f3f1; border-radius:5px; cursor:pointer; }
+  #days label:has(:checked) { background:#dbf2e3; }
+  input[type=checkbox] { display:block; margin:4px auto; accent-color:#16703d; }
+  button { width:100%; padding:10px; background:#136739; color:white; border:0; border-radius:6px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.55; }
+  #status { margin-top:8px; }
 </style>
-</head>
-<body>
-  <label for="urls">캘린더 iCal 주소</label>
-  <textarea id="urls" placeholder="https://calendar.google.com/calendar/ical/.../private-.../basic.ics"></textarea>
-  <p class="help">Google: 설정 → 캘린더 통합 → "iCal 형식의 비공개 주소". Outlook·iCloud: 캘린더 게시/공유 주소. 여러 개면 한 줄에 하나씩. 주소는 이 브라우저에만 저장돼요.</p>
-  <button id="fill">내 캘린더로 채우기</button>
-  <div id="status" role="status"></div>
-  <script src="vendor/ical.min.js"></script>
-  <script src="calendar.js"></script>
-  <script src="popup.js"></script>
-</body>
+<label for="urls">Private iCal links</label>
+<textarea id="urls" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" spellcheck="false"></textarea>
+<p>One link per line. Links are saved in this browser.</p>
+<fieldset>
+  <legend>Working days</legend>
+  <div id="days" class="row"></div>
+</fieldset>
+<div class="row">
+  <label>Start<input id="start" type="time" value="09:00" required></label>
+  <label>End<input id="end" type="time" value="17:00" required></label>
+</div>
+<p id="zone"></p>
+<p>This replaces your availability, including manual selections. Busy times and slots outside your schedule will be cleared.</p>
+<button id="fill" disabled>Update When2meet</button>
+<div id="status" role="status"></div>
+<script src="vendor/ical.min.js"></script>
+<script src="calendar.js"></script>
+<script src="popup.js"></script>
 </html>

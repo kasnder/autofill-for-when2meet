@@ -65,6 +65,21 @@ function realTimesForWeekday(slot, now, weeks) {
 // opts.weekdays: slots are placeholder weekdays; check recurring events over the next opts.weeks weeks.
 function freeSlots(icsTexts, slots, opts) {
   opts = opts || {};
+  if (opts.schedule) {
+    const { days, start, end } = opts.schedule;
+    const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+    const from = minutes(start), until = minutes(end);
+    slots = slots.filter(function (timestamp) {
+      const date = new Date(timestamp * 1000);
+      // Weekday-only polls encode the displayed clock time in UTC.
+      const day = opts.weekdays ? date.getUTCDay() : date.getDay();
+      const minute = opts.weekdays
+        ? date.getUTCHours() * 60 + date.getUTCMinutes()
+        : date.getHours() * 60 + date.getMinutes();
+      return days.includes(day) && minute >= from && minute + SLOT_SECONDS / 60 <= until;
+    });
+  }
+  if (!slots.length) return [];
   var times = slots.map(function (t) {
     return opts.weekdays ? realTimesForWeekday(t, opts.now || new Date(), opts.weeks || 4) : [t];
   });

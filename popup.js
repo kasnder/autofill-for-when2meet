@@ -2,7 +2,28 @@ var urlsEl = document.getElementById('urls');
 var statusEl = document.getElementById('status');
 var say = function (msg) { statusEl.textContent = msg; };
 
-chrome.storage.local.get('urls', function (r) { urlsEl.value = r.urls || ''; });
+const fill = document.getElementById('fill');
+const start = document.getElementById('start');
+const end = document.getElementById('end');
+const days = document.getElementById('days');
+document.getElementById('zone').textContent = 'Browser time zone: ' + Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+chrome.storage.local.get(['urls', 'schedule'], function (saved) {
+  urlsEl.value = saved.urls || '';
+  const schedule = saved.schedule || { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00' };
+  start.value = schedule.start;
+  end.value = schedule.end;
+  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (name, index) {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = (index + 1) % 7;
+    box.checked = schedule.days.includes(Number(box.value));
+    label.append(name, box);
+    days.append(label);
+  });
+  fill.disabled = false;
+});
 
 // Runs in the when2meet page (MAIN world) so it can see the page's own globals.
 function readPage() {
@@ -11,7 +32,8 @@ function readPage() {
 }
 
 // Runs in the page. Mirrors the site's SelectStop() save, but for arbitrary (non-rectangular) slot sets.
-async function applyFree(free) {
+async function applyFree(free, expectedUser) {
+  if (UserID !== expectedUser) return { error: true };
   try {
     var want = new Set(free), add = [], remove = [], bits = '';
     for (var i = 0; i < TimeOfSlot.length; i++) {
@@ -42,39 +64,64 @@ async function applyFree(free) {
   }
 }
 
-async function run(tabId, urls) {
-  var page = (await chrome.scripting.executeScript({ target: { tabId: tabId }, world: 'MAIN', func: readPage }))[0].result;
-  if (!page) return say('when2meet 이벤트 페이지가 아니에요.');
-  if (!page.user) return say('먼저 when2meet에서 이름을 입력해 로그인하세요.');
-  // "Days of the week" events use placeholder dates (Nov 1978) holding wall-clock times as UTC.
-  var weekdays = page.slots[0] < Date.UTC(2000, 0, 1) / 1000;
-
-  say('캘린더 불러오는 중…');
-  var texts = await Promise.all(urls.map(async function (u) {
-    var res = await fetch(u);
-    if (!res.ok) throw new Error('캘린더 주소 오류 (' + res.status + '): 주소를 다시 확인하세요.');
-    return res.text();
+async function update() {
+  const schedule = {
+    days: Array.from(days.querySelectorAll(':checked'), box => Number(box.value)),
+    start: start.value,
+    end: end.value
+  };
+  if (!schedule.days.length) return say('Choose at least one working day.');
+  if (!start.validity.valid || !end.validity.valid || schedule.start >= schedule.end) {
+    return say('Choose a start time and a later end time on the same day.');
+  }
+  const urls = urlsEl.value.split('\n').map(line => line.trim().replace(/^webcal:/, 'https:')).filter(Boolean);
+  if (!urls.length) return say('Enter a private iCal link.');
+  let origins;
+  try {
+    origins = urls.map(link => {
+      const url = new URL(link);
+      if (url.protocol !== 'https:') throw new Error();
+      return url.origin + '/*';
+    });
+  } catch {
+    return say('Use an https:// or webcal:// link for each calendar.');
+  }
+  if (!(await chrome.permissions.request({ origins }))) return say('Allow access to the calendar host to continue.');
+  await chrome.storage.local.set({ urls: urlsEl.value, schedule });
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!/^https:\/\/(www\.)?when2meet\.com\//.test(tab.url || '')) return say('Open the extension on a When2meet poll.');
+  const target = { tabId: tab.id };
+  const [poll] = await chrome.scripting.executeScript({ target, world: 'MAIN', func: readPage });
+  const page = poll.result;
+  if (!page?.slots?.length) return say('Open a When2meet poll first.');
+  if (!page.user) return say('Enter your name on When2meet and sign in first.');
+  const weekdays = page.slots[0] < Date.UTC(2000, 0, 1) / 1000;
+  say('Reading calendars…');
+  const texts = await Promise.all(urls.map(async link => {
+    const response = await fetch(link);
+    if (!response.ok) throw new Error('Calendar request failed (' + response.status + '). Check the link.');
+    const text = await response.text();
+    if (!text.trimStart().startsWith('BEGIN:VCALENDAR')) throw new Error('Check your iCal links. A calendar could not be read.');
+    return text;
   }));
-  // weekdays: only recurring events, over the next 4 weeks
-  var free = freeSlots(texts, page.slots, { weekdays: weekdays });
-
-  say('칠하는 중…');
-  var r = (await chrome.scripting.executeScript({ target: { tabId: tabId }, world: 'MAIN', func: applyFree, args: [free] }))[0].result;
-  if (r.error) return say('저장 실패: ' + r.error + ' — 페이지를 새로고침하고 다시 시도하세요.');
-  say('완료: ' + r.add + '칸 가능, ' + r.remove + '칸 불가능으로 바꿨어요.');
+  const free = freeSlots(texts, page.slots, { weekdays, schedule });
+  say('Updating availability…');
+  const [save] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id, documentIds: [poll.documentId] },
+    world: 'MAIN', func: applyFree, args: [free, page.user]
+  });
+  const result = save.result;
+  if (result.error) return say('Save failed. Refresh the poll and try again.');
+  say('Updated ' + free.length + ' available slots. Added ' + result.add + ', cleared ' + result.remove + '.');
 }
 
-document.getElementById('fill').addEventListener('click', async function () {
-  var urls = urlsEl.value.split('\n').map(function (s) { return s.trim().replace(/^webcal:/, 'https:'); }).filter(Boolean);
-  chrome.storage.local.set({ urls: urlsEl.value });
-  if (!urls.length) return say('iCal 주소를 넣어주세요.');
-  var origins;
-  try { origins = urls.map(function (u) { var o = new URL(u); if (o.protocol !== 'https:') throw 0; return o.origin + '/*'; }); }
-  catch (e) { return say('https:// 또는 webcal:// 주소만 넣어주세요.'); }
-  // Must run before any other await: needs the click's user gesture. Already-granted origins don't prompt.
-  if (!(await chrome.permissions.request({ origins: origins }))) return say('캘린더 주소 접근을 허용해야 해요.');
-
-  var tab = (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
-  if (!/^https:\/\/(www\.)?when2meet\.com\//.test(tab.url || '')) return say('when2meet 탭에서 눌러주세요.');
-  try { await run(tab.id, urls); } catch (e) { say(e.message); }
+fill.addEventListener('click', async () => {
+  fill.disabled = true;
+  try {
+    await update();
+  } catch (error) {
+    say(error.message);
+  } finally {
+    fill.disabled = false;
+  }
 });
