@@ -75,7 +75,7 @@ async function update() {
     return say('Choose a start time and a later end time on the same day.');
   }
   const urls = urlsEl.value.split('\n').map(line => line.trim().replace(/^webcal:/, 'https:')).filter(Boolean);
-  if (!urls.length) return say('Enter a private iCal link.');
+  if (!urls.length) return say('Enter a public or private iCal link.');
   let origins;
   try {
     origins = urls.map(link => {

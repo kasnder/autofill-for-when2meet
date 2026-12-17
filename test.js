@@ -47,7 +47,6 @@ var at = function (day, hm) { return Date.parse('1978-11-' + day + 'T' + hm + ':
 var dow = [at(13, '10:00'), at(13, '10:45'), at(13, '11:00'), at(13, '12:15'), at(14, '10:00')];
 var dowFree = freeSlots([ics], dow, { weekdays: true, weeks: 4, now: new Date('2026-11-01T12:00:00+09:00') });
 assert.deepStrictEqual(dowFree, [at(13, '11:00'), at(14, '10:00')]);
-console.log('ok');
 
 const schedule = { days: [1, 2, 3, 4, 5], start: '09:00', end: '17:00' };
 const local = (day, hour, minute) => new Date(2027, 0, day, hour, minute).getTime() / 1000;
@@ -57,3 +56,23 @@ assert.deepStrictEqual(freeSlots([], grid, { schedule: { days: [6], start: '12:0
 assert.deepStrictEqual(freeSlots([], [at(12, '10:00'), at(13, '09:00'), at(13, '17:00')], {
   weekdays: true, schedule
 }), [at(13, '09:00')]);
+
+const periods = [
+  'BEGIN:VCALENDAR', 'VERSION:2.0',
+  'BEGIN:VFREEBUSY',
+  'FREEBUSY:20261102T010500Z/PT10M,20261102T013000Z/20261102T014500Z',
+  'FREEBUSY;FBTYPE=FREE:20261102T010000Z/PT4H',
+  'FREEBUSY;FBTYPE=BUSY-TENTATIVE:20261102T014500Z/PT15M',
+  'END:VFREEBUSY',
+  'BEGIN:VFREEBUSY',
+  'FREEBUSY;FBTYPE=BUSY-UNAVAILABLE:20261102T023000Z/PT1H',
+  'END:VFREEBUSY', 'END:VCALENDAR'
+].join('\r\n');
+const hour = slots.slice(4, 8); // 01:00 to 02:00 UTC
+assert.deepStrictEqual(freeSlots([periods], hour), [hour[1]]);
+assert.deepStrictEqual(freeSlots([periods, ics], hour), []);
+assert.deepStrictEqual(freeSlots([periods], slots.slice(9, 15)), [slots[9], slots[14]]);
+assert.deepStrictEqual(freeSlots([periods], dow, {
+  weekdays: true, now: new Date('2026-11-01T12:00:00+09:00')
+}), [at(13, '11:00'), at(14, '10:00')]);
+console.log('ok');

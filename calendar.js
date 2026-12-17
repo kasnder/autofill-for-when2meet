@@ -26,12 +26,28 @@ function busyIntervals(icsText, rangeStart, rangeEnd, recurringOnly) {
   });
 
   var out = [];
+  function addInterval(start, end) {
+    const s = start.toUnixTime(), e = end.toUnixTime();
+    if (s < rangeEnd && e > rangeStart) out.push([s, e]);
+  }
+
+  // Free/busy feeds contain expanded periods, with no recurrence metadata.
+  // Check these periods even for weekday polls so conflicts aren't lost.
+  for (const component of vcal.getAllSubcomponents('vfreebusy')) {
+    for (const property of component.getAllProperties('freebusy')) {
+      const type = property.getParameter('fbtype') || 'BUSY';
+      if (type.toUpperCase() === 'FREE') continue;
+      for (const period of property.getValues()) {
+        addInterval(period.start, period.getEnd());
+      }
+    }
+  }
+
   function add(comp, start, end) {
     // Google exports all-day / "show as free" events as TRANSPARENT
     if (comp.getFirstPropertyValue('transp') === 'TRANSPARENT') return;
     if (comp.getFirstPropertyValue('status') === 'CANCELLED') return;
-    var s = start.toUnixTime(), e = end.toUnixTime();
-    if (s < rangeEnd && e > rangeStart) out.push([s, e]);
+    addInterval(start, end);
   }
 
   Object.keys(masters).forEach(function (k) {

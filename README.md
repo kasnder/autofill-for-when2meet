@@ -31,7 +31,7 @@ For other calendar providers:
 
 1. Open a When2meet poll, enter your name and sign in to the poll.
 2. Click the puzzle-piece icon in the browser toolbar and choose **Autofill for When2meet**.
-3. Paste either type of link into the field labeled **Private iCal links**. For multiple calendars, paste one link per line.
+3. Paste your link into **iCal links (public or private)**. For multiple calendars, paste one link per line.
 4. Select your **Working days**, **Start** and **End**. Check the time zone below the hours. With a 5 pm end time, the last slot you can offer starts at 4:45 pm.
 5. Click **Update When2meet**. The first time, allow access to each calendar site you chose.
 
@@ -39,13 +39,13 @@ For other calendar providers:
 
 ## Common questions
 
-**Will a busy-only feed work?** Yes, if it lists busy times as calendar events (`VEVENT`), even with the details hidden. Feeds containing only free/busy intervals (`VFREEBUSY`) are unsupported and can leave busy slots marked available. Check a known conflict on the grid the first time you use a feed.
+**Will a busy-only feed work?** Yes. Version 1.1.1 supports both calendar events (`VEVENT`) and free/busy intervals (`VFREEBUSY`). Busy, tentative and unavailable periods block time. Periods marked free leave other calendar conflicts intact. Check that the feed covers your poll dates.
 
 **What happens when I travel?** Working hours follow your browser’s time zone. If the poll displays a different zone, the same slots may appear under different hours on the grid.
 
 **Which events block time?** In dated polls, any overlap with a busy event blocks the whole 15-minute slot. Cancelled events and events marked free are ignored. An all-day event blocks time if your calendar marks it busy.
 
-**What if the poll only lists weekdays?** The extension checks recurring events over the next four weeks. A conflict in any of those weeks blocks that slot. It skips one-off appointments for these polls.
+**What if the poll only lists weekdays?** The extension checks the next four weeks. For regular calendars, it checks recurring events and skips one-off appointments. Busy-only intervals carry no recurrence information, so any busy interval in those weeks blocks the matching weekday and time.
 
 **Where is my information stored?** The extension saves your links and work schedule in this browser. It reads events from your calendar provider and calculates availability locally. When2meet receives your availability without event titles or descriptions. [Privacy details](PRIVACY.md)
 
